@@ -1,0 +1,37 @@
+name: Build Mega Tool iOS
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - MegaTool_V1.2_iOS_Source.zip
+      - .github/workflows/ios-build.yml
+permissions:
+  contents: read
+jobs:
+  ios:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract iOS source
+        run: |
+          unzip -q MegaTool_V1.2_iOS_Source.zip -d source
+          test -f source/ios/MegaTool/Web/index.html
+      - name: Build for iPhone and iPad (unsigned)
+        run: |
+          xcodebuild -version
+          xcodebuild -project source/ios/MegaTool.xcodeproj -scheme MegaTool -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build-ios CODE_SIGNING_ALLOWED=NO build
+          mkdir -p dist/Payload
+          cp -R build-ios/Build/Products/Release-iphoneos/MegaTool.app dist/Payload/
+          cd dist && zip -qry MegaTool_V1.2_iOS_Unsigned.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MegaTool_V1.2_iOS_Unsigned
+          path: dist/MegaTool_V1.2_iOS_Unsigned.ipa
+      - name: Build for iOS simulator
+        run: |
+          xcodebuild -project source/ios/MegaTool.xcodeproj -scheme MegaTool -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build-simulator CODE_SIGNING_ALLOWED=NO build
+          ditto -c -k --keepParent build-simulator/Build/Products/Debug-iphonesimulator/MegaTool.app dist/MegaTool_iOS_Simulator.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MegaTool_iOS_Simulator
+          path: dist/MegaTool_iOS_Simulator.zip
