@@ -23,6 +23,7 @@ jobs:
         run: |
           unzip -q MegaTool_V1.2.zip -d source
           test -f source/android/app/src/main/assets/index.html
+      - uses: android-actions/setup-android@v3
       - name: Install SDK platform
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
       - name: Assemble APK
